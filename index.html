@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctor Pizza POS — Fast Food & Pizza Billing</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Plus Jakarta Sans, Inter & JetBrains Mono fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Load Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       THEME CSS VARIABLES (4 DISTINCT PIZZERIA THEMES)
+       ========================================================================= */
+    :root,
+    [data-theme="classic-red"] {
+      --bg-workspace: #fdf8f4;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #f8f1eb;
+      --bg-input: #f5ebe2;
+      --text-primary: #1c1917;
+      --text-secondary: #57534e;
+      --text-muted: #78716c;
+      --border-color: #eadcd0;
+      --accent-primary: #dc2626;
+      --accent-hover: #b91c1c;
+      --accent-secondary: #f59e0b;
+      --accent-soft: #fef2f2;
+      --accent-soft-text: #b91c1c;
+      --header-bg: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 55%, #d97706 100%);
+      --card-shadow: 0 4px 14px -2px rgba(185, 28, 28, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+      --card-glow: 0 10px 25px -5px rgba(220, 38, 38, 0.22);
+      --receipt-edge: #e7e5e4;
+    }
+
+    [data-theme="midnight-neon"] {
+      --bg-workspace: #090d16;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1a2234;
+      --bg-input: #1f2937;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-color: #263147;
+      --accent-primary: #f97316;
+      --accent-hover: #ea580c;
+      --accent-secondary: #ef4444;
+      --accent-soft: rgba(249, 115, 22, 0.16);
+      --accent-soft-text: #fb923c;
+      --header-bg: linear-gradient(135deg, #090d16 0%, #1e1b4b 50%, #7c2d12 100%);
+      --card-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.45);
+      --card-glow: 0 0 22px rgba(249, 115, 22, 0.32);
+      --receipt-edge: #334155;
+    }
+
+    [data-theme="royal-gold"] {
+      --bg-workspace: #121110;
+      --bg-surface: #1c1a17;
+      --bg-surface-alt: #26231e;
+      --bg-input: #2e2a24;
+      --text-primary: #fafaf9;
+      --text-secondary: #d6d3d1;
+      --text-muted: #a8a29e;
+      --border-color: #3a342b;
+      --accent-primary: #eab308;
+      --accent-hover: #ca8a04;
+      --accent-secondary: #f59e0b;
+      --accent-soft: rgba(234, 179, 8, 0.16);
+      --accent-soft-text: #facc15;
+      --header-bg: linear-gradient(135deg, #181614 0%, #292524 60%, #713f12 100%);
+      --card-shadow: 0 6px 18px -3px rgba(0, 0, 0, 0.5);
+      --card-glow: 0 0 24px rgba(234, 179, 8, 0.28);
+      --receipt-edge: #44403c;
+    }
+
+    [data-theme="fresh-basil"] {
+      --bg-workspace: #f3f6f1;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #eaf0e6;
+      --bg-input: #e2ebe0;
+      --text-primary: #14261c;
+      --text-secondary: #3f5246;
+      --text-muted: #64786b;
+      --border-color: #d1dfd0;
+      --accent-primary: #16a34a;
+      --accent-hover: #15803d;
+      --accent-secondary: #ea580c;
+      --accent-soft: #dcfce7;
+      --accent-soft-text: #15803d;
+      --header-bg: linear-gradient(135deg, #14532d 0%, #166534 55%, #9a3412 100%);
+      --card-shadow: 0 4px 14px -2px rgba(22, 163, 74, 0.08);
+      --card-glow: 0 10px 24px -5px rgba(22, 163, 74, 0.22);
+      --receipt-edge: #cbd5e1;
+    }
+
+    /* Theme Utility Bindings */
+    body {
+      background-color: var(--bg-workspace);
+      color: var(--text-primary);
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .theme-workspace {
+      background-color: var(--bg-workspace);
+      position: relative;
+    }
+
+    /* Decorative SVG Pizza & Fast Food Pattern Watermark */
+    .pizza-pattern-bg {
+      background-image: url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23888888' stroke-opacity='0.11' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- Pizza Slice --%3E%3Cpath d='M25 18 L45 50 L12 44 Z'/%3E%3Ccircle cx='26' cy='35' r='2.5'/%3E%3Ccircle cx='33' cy='41' r='2'/%3E%3C!-- Burger --%3E%3Cpath d='M75 26 C75 18 99 18 99 26 Z'/%3E%3Cline x1='73' y1='31' x2='101' y2='31'/%3E%3Cpath d='M75 36 L99 36 C99 40 75 40 75 36 Z'/%3E%3C!-- Fries --%3E%3Cpath d='M22 82 L26 102 L40 102 L44 82 Z'/%3E%3Cline x1='26' y1='82' x2='24' y2='73'/%3E%3Cline x1='33' y1='82' x2='33' y2='71'/%3E%3Cline x1='40' y1='82' x2='42' y2='73'/%3E%3C!-- Drink Cup --%3E%3Cpath d='M80 78 L83 102 L95 102 L98 78 Z'/%3E%3Cline x1='78' y1='78' x2='100' y2='78'/%3E%3Cpath d='M89 78 L93 68'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .theme-header {
+      background: var(--header-bg);
+    }
+
+    .theme-surface {
+      background-color: var(--bg-surface);
+      border-color: var(--border-color);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .theme-surface-alt {
+      background-color: var(--bg-surface-alt);
+      border-color: var(--border-color);
+    }
+
+    .theme-input {
+      background-color: var(--bg-input);
+      border-color: var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .theme-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .theme-text-primary {
+      color: var(--text-primary);
+    }
+
+    .theme-text-secondary {
+      color: var(--text-secondary);
+    }
+
+    .theme-text-muted {
+      color: var(--text-muted);
+    }
+
+    .theme-border {
+      border-color: var(--border-color);
+    }
+
+    .theme-accent-btn {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-hover));
+      color: #ffffff;
+      box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="royal-gold"] .theme-accent-btn {
+      color: #141210;
+    }
+
+    .theme-accent-btn:hover {
+      filter: brightness(1.07);
+    }
+
+    .theme-accent-soft {
+      background-color: var(--accent-soft);
+      color: var(--accent-soft-text);
+    }
+
+    .theme-price-text {
+      color: var(--accent-primary);
+    }
+
+    /* Menu Card Hover & Glow */
+    .menu-card {
+      background-color: var(--bg-surface);
+      border-color: var(--border-color);
+      box-shadow: var(--card-shadow);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .menu-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--card-glow);
+      border-color: var(--accent-primary);
+    }
+
+    .menu-card-active {
+      border-color: var(--accent-primary) !important;
+      box-shadow: var(--card-glow) !important;
+    }
+
+    /* Perforated Receipt Edge Separator */
+    .perforated-divider {
+      position: relative;
+      border-top: 2px dashed var(--receipt-edge);
+    }
+
+    .perforated-divider::before,
+    .perforated-divider::after {
+      content: '';
+      position: absolute;
+      top: -9px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background-color: var(--bg-workspace);
+      border: 1px solid var(--border-color);
+    }
+
+    .perforated-divider::before {
+      left: -24px;
+    }
+
+    .perforated-divider::after {
+      right: -24px;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+
+    /* Thermal Printer Specific Print Styles (58mm / 80mm compatible — Strictly B&W) */
+    @media print {
+      body,
+      body * {
+        visibility: hidden !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      #print-area,
+      #print-area * {
+        visibility: visible !important;
+      }
+      #print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 80mm !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 4mm !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+        border: none !important;
+        font-family: 'JetBrains Mono', monospace !important;
+        font-size: 12px !important;
+        line-height: 1.35 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased overflow-x-hidden" data-theme="classic-red">
+
+  <!-- App Container -->
+  <div id="app" class="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
+
+    <!-- Top Gradient Hero Header Bar -->
+    <header class="theme-header text-white px-4 py-3 shadow-lg flex flex-wrap items-center justify-between gap-3 z-20 shrink-0 border-b border-white/10">
+      <!-- Brand Logo & Branch -->
+      <div class="flex items-center gap-3">
+        <!-- Custom Inline SVG Pizza & Flame Emblem -->
+        <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-lg shrink-0">
+          <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 4L31 28C22.5 31.5 13.5 31.5 5 28L18 4Z" fill="#FBBF24" stroke="#FEF3C7" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M5 28C13.5 31.5 22.5 31.5 31 28L29.2 24.8C21.8 27.6 14.2 27.6 6.8 24.8L5 28Z" fill="#D97706"/>
+            <circle cx="18" cy="14" r="2.3" fill="#DC2626"/>
+            <circle cx="14" cy="21" r="2.5" fill="#DC2626"/>
+            <circle cx="22" cy="20" r="2.2" fill="#DC2626"/>
+            <circle cx="18" cy="24" r="1.4" fill="#16A34A"/>
+          </svg>
+        </div>
+
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="header-shop-name" class="font-extrabold text-lg sm:text-xl leading-tight tracking-tight text-white drop-shadow-sm">Doctor Pizza</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950 shadow-sm">
+              POS PRO
+            </span>
+          </div>
+          <p class="text-xs text-white/85 flex items-center gap-2 mt-0.5">
+            <span class="inline-flex items-center gap-1 font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse inline-block"></span>
+              <span id="header-shop-address">75 RB LOHKA</span>
+            </span>
+            <span class="opacity-50">•</span>
+            <span id="live-clock" class="font-mono text-[11px] text-amber-200 font-semibold">--:-- --</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Theme Switcher + Navigation + Actions -->
+      <div class="flex items-center gap-2 flex-wrap">
+
+        <!-- Quick Theme Selector Pill Bar -->
+        <div class="flex items-center gap-1.5 bg-black/25 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-white/15" title="Switch POS Theme">
+          <i data-lucide="palette" class="w-3.5 h-3.5 text-amber-300 mr-0.5 hidden sm:inline"></i>
+          <button onclick="setTheme('classic-red')" id="theme-btn-classic-red" title="Classic Pizza Red" class="theme-dot w-5 h-5 rounded-full bg-gradient-to-br from-red-600 to-amber-500 border-2 border-white transition transform hover:scale-110"></button>
+          <button onclick="setTheme('midnight-neon')" id="theme-btn-midnight-neon" title="Midnight Neon (Dark)" class="theme-dot w-5 h-5 rounded-full bg-gradient-to-br from-slate-900 to-orange-500 border-2 border-transparent opacity-75 hover:opacity-100 transition transform hover:scale-110"></button>
+          <button onclick="setTheme('royal-gold')" id="theme-btn-royal-gold" title="Royal Gold & Charcoal" class="theme-dot w-5 h-5 rounded-full bg-gradient-to-br from-stone-900 to-yellow-400 border-2 border-transparent opacity-75 hover:opacity-100 transition transform hover:scale-110"></button>
+          <button onclick="setTheme('fresh-basil')" id="theme-btn-fresh-basil" title="Fresh Basil & Woodfire" class="theme-dot w-5 h-5 rounded-full bg-gradient-to-br from-emerald-600 to-orange-600 border-2 border-transparent opacity-75 hover:opacity-100 transition transform hover:scale-110"></button>
+        </div>
+
+        <button onclick="switchView('pos')" id="nav-pos" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-white text-slate-900 shadow-md">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>Billing</span>
+        </button>
+
+        <button onclick="switchView('history')" id="nav-history" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-white/15 text-white hover:bg-white/25 backdrop-blur-sm">
+          <i data-lucide="receipt" class="w-4 h-4"></i>
+          <span>Sales</span>
+          <span id="today-order-badge" class="px-2 py-0.5 text-xs rounded-full bg-amber-400 text-slate-950 font-extrabold">0</span>
+        </button>
+
+        <button onclick="openItemModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Add Item</span>
+        </button>
+
+        <button onclick="openSettingsModal()" class="p-2.5 rounded-xl bg-white/15 text-white hover:bg-white/25 backdrop-blur-sm transition" title="Shop, Themes & Receipt Settings">
+          <i data-lucide="settings" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN POS VIEW -->
+    <main id="view-pos" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+      <!-- Left Section: Categories, Search & Menu Grid with Pizza Watermark Background -->
+      <section class="flex-1 flex flex-col overflow-hidden theme-workspace pizza-pattern-bg">
+
+        <!-- Search & Category Filter Bar -->
+        <div class="p-4 theme-surface border-b theme-border space-y-3 shrink-0 shadow-sm z-10">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <!-- Search Input -->
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 theme-text-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input
+                type="text"
+                id="menu-search"
+                oninput="renderMenu()"
+                placeholder="Search pizza, zinger, shawarma, deals, Next Cola..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl theme-input border text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+              />
+            </div>
+
+            <!-- Edit Mode Toggle for Menu Items -->
+            <button
+              id="toggle-edit-mode"
+              onclick="toggleEditMode()"
+              class="px-4 py-2.5 rounded-xl border theme-border theme-surface-alt hover:opacity-90 theme-text-primary text-sm font-bold flex items-center justify-center gap-2 transition shrink-0"
+            >
+              <i data-lucide="edit-3" class="w-4 h-4 theme-price-text"></i>
+              <span id="edit-mode-label">Manage Menu</span>
+            </button>
+          </div>
+
+          <!-- Category Pills -->
+          <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto pb-1">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Menu Items Grid -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-5">
+          <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+            <!-- Dynamically populated cards -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Section: Elevated Billing Cart Panel -->
+      <aside class="w-full lg:w-[425px] xl:w-[455px] theme-surface border-t lg:border-t-0 lg:border-l theme-border flex flex-col shrink-0 shadow-2xl z-10">
+
+        <!-- Order Header & Order Type Switcher -->
+        <div class="p-4 border-b theme-border theme-surface-alt space-y-3 shrink-0">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-lg theme-accent-soft font-extrabold text-xs tracking-wide">
+                ORDER #<span id="current-order-number">1001</span>
+              </span>
+              <span id="cart-item-count" class="text-xs font-semibold theme-text-muted">0 items</span>
+            </div>
+            <button onclick="clearCart()" class="text-xs font-bold text-red-500 hover:text-red-600 flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-red-500/10 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              Clear
+            </button>
+          </div>
+
+          <!-- Order Type Selector -->
+          <div class="grid grid-cols-3 gap-1.5 theme-input p-1 rounded-xl border theme-border">
+            <button onclick="setOrderType('Dine-In')" id="type-Dine-In" class="order-type-btn py-2 px-2 rounded-lg text-xs font-extrabold transition theme-surface theme-text-primary shadow-sm">
+              🍽️ Dine-In
+            </button>
+            <button onclick="setOrderType('Takeaway')" id="type-Takeaway" class="order-type-btn py-2 px-2 rounded-lg text-xs font-bold transition theme-text-secondary">
+              🛍️ Takeaway
+            </button>
+            <button onclick="setOrderType('Delivery')" id="type-Delivery" class="order-type-btn py-2 px-2 rounded-lg text-xs font-bold transition theme-text-secondary">
+              🛵 Delivery
+            </button>
+          </div>
+
+          <!-- Customer / Table / Delivery Details -->
+          <div class="grid grid-cols-2 gap-2">
+            <input
+              type="text"
+              id="customer-name"
+              placeholder="Customer Name (Optional)"
+              class="px-3 py-2 rounded-xl theme-input border text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+            <input
+              type="text"
+              id="order-reference"
+              placeholder="Table # / Phone / Address"
+              class="px-3 py-2 rounded-xl theme-input border text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+        </div>
+
+        <!-- Cart Items Scrollable List -->
+        <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[200px] max-h-[380px] lg:max-h-none">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Billing Calculation & Perforated Receipt Checkout Footer -->
+        <div class="p-4 theme-surface-alt perforated-divider space-y-3 shrink-0">
+
+          <!-- Discount Control -->
+          <div class="flex items-center justify-between gap-2 theme-surface p-2.5 rounded-xl border theme-border">
+            <span class="text-xs font-bold theme-text-secondary flex items-center gap-1.5">
+              <i data-lucide="tag" class="w-3.5 h-3.5 theme-price-text"></i>
+              Discount
+            </span>
+            <div class="flex items-center gap-1.5">
+              <select id="discount-type" onchange="renderCart()" class="text-xs font-extrabold theme-input border rounded-lg px-2 py-1.5 focus:outline-none">
+                <option value="flat">Rs.</option>
+                <option value="percent">%</option>
+              </select>
+              <input
+                type="number"
+                id="discount-value"
+                min="0"
+                value="0"
+                oninput="renderCart()"
+                class="w-20 text-right text-xs font-extrabold theme-input border rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+          </div>
+
+          <!-- Totals Breakdown -->
+          <div class="space-y-1.5 text-sm">
+            <div class="flex justify-between theme-text-secondary">
+              <span>Subtotal</span>
+              <span id="summary-subtotal" class="font-mono font-bold">Rs. 0</span>
+            </div>
+            <div class="flex justify-between text-emerald-500" id="discount-row">
+              <span>Discount</span>
+              <span id="summary-discount" class="font-mono font-bold">- Rs. 0</span>
+            </div>
+            <div id="tax-row" class="hidden flex justify-between theme-text-secondary">
+              <span id="tax-label">GST (0%)</span>
+              <span id="summary-tax" class="font-mono font-bold">Rs. 0</span>
+            </div>
+            <div class="flex justify-between items-center pt-2.5 border-t theme-border">
+              <span class="text-base font-extrabold theme-text-primary">Grand Total</span>
+              <span id="summary-total" class="text-2xl font-mono font-black theme-price-text">Rs. 0</span>
+            </div>
+          </div>
+
+          <!-- Complete Order & Print Bill Button -->
+          <button
+            onclick="completeAndPrintOrder()"
+            class="w-full py-3.5 px-4 rounded-xl theme-accent-btn active:scale-[0.99] font-extrabold text-base flex items-center justify-center gap-2.5 transition"
+          >
+            <i data-lucide="printer" class="w-5 h-5"></i>
+            <span>Complete Order & Print Bill</span>
+          </button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- SALES HISTORY & DAILY REPORT VIEW -->
+    <main id="view-history" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 theme-workspace pizza-pattern-bg">
+      <div class="max-w-6xl mx-auto space-y-6">
+
+        <!-- Top Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="theme-surface p-5 rounded-2xl border theme-border shadow-md flex items-center justify-between">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wider theme-text-muted">Today's Revenue</p>
+              <h3 id="stat-today-sales" class="text-2xl font-mono font-black theme-text-primary mt-1">Rs. 0</h3>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+              <i data-lucide="banknote" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <div class="theme-surface p-5 rounded-2xl border theme-border shadow-md flex items-center justify-between">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wider theme-text-muted">Today's Orders</p>
+              <h3 id="stat-today-orders" class="text-2xl font-mono font-black theme-text-primary mt-1">0</h3>
+            </div>
+            <div class="w-12 h-12 rounded-2xl theme-accent-soft flex items-center justify-center">
+              <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <div class="theme-surface p-5 rounded-2xl border theme-border shadow-md flex items-center justify-between">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wider theme-text-muted">All-Time Total Sales</p>
+              <h3 id="stat-total-sales" class="text-2xl font-mono font-black theme-text-primary mt-1">Rs. 0</h3>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-blue-500/15 text-blue-500 flex items-center justify-center">
+              <i data-lucide="trending-up" class="w-6 h-6"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sales History & Data Backup Table Card -->
+        <div class="theme-surface rounded-2xl border theme-border shadow-md overflow-hidden">
+          <div class="p-4 sm:p-5 border-b theme-border flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-extrabold text-base sm:text-lg theme-text-primary">Sales History & Receipts</h2>
+              <p class="text-xs theme-text-muted">Reprint bills, export CSV reports, or backup/restore your entire POS data</p>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="exportFullBackupJSON()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition shadow-sm" title="Download full JSON backup of menu, sales, settings & theme">
+                <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
+                Backup JSON
+              </button>
+              <button onclick="triggerRestoreJSON()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition shadow-sm" title="Restore data from a saved JSON backup file">
+                <i data-lucide="hard-drive-upload" class="w-4 h-4"></i>
+                Restore JSON
+              </button>
+              <button onclick="exportSalesCSV()" class="px-4 py-2 rounded-xl theme-accent-btn text-xs font-extrabold flex items-center gap-2 transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                Export CSV Report
+              </button>
+              <button onclick="confirmClearHistory()" class="px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                Reset History
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="theme-surface-alt theme-text-muted text-xs uppercase tracking-wider border-b theme-border">
+                  <th class="py-3 px-4 font-bold">Order #</th>
+                  <th class="py-3 px-4 font-bold">Date & Time</th>
+                  <th class="py-3 px-4 font-bold">Type & Info</th>
+                  <th class="py-3 px-4 font-bold">Items</th>
+                  <th class="py-3 px-4 font-bold text-right">Total</th>
+                  <th class="py-3 px-4 font-bold text-center">Receipt</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body" class="divide-y theme-border text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- MODAL 1: THERMAL RECEIPT PREVIEW & PRINT -->
+  <div id="receipt-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="theme-surface rounded-2xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border theme-border">
+      <div class="p-4 theme-header text-white flex items-center justify-between no-print">
+        <div class="flex items-center gap-2">
+          <i data-lucide="receipt" class="w-5 h-5 text-amber-300"></i>
+          <h3 class="font-bold text-base">Thermal Receipt Preview</h3>
+        </div>
+        <button onclick="closeReceiptModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Printable Receipt Container (Always clean white paper styling) -->
+      <div class="flex-1 overflow-y-auto p-5 bg-slate-200 flex justify-center">
+        <div id="print-area" class="bg-white text-slate-900 w-[300px] p-5 shadow-lg border border-slate-300 font-mono text-xs leading-relaxed">
+          <!-- Receipt content dynamically injected -->
+        </div>
+      </div>
+
+      <div class="p-4 theme-surface border-t theme-border flex items-center gap-3 no-print">
+        <button onclick="closeReceiptModal()" class="flex-1 py-2.5 px-4 rounded-xl theme-input border font-bold text-sm transition">
+          Close
+        </button>
+        <button onclick="triggerBrowserPrint()" class="flex-1 py-2.5 px-4 rounded-xl theme-accent-btn font-extrabold text-sm flex items-center justify-center gap-2 transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          Print Receipt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ADD / EDIT MENU ITEM -->
+  <div id="item-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="theme-surface rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border theme-border">
+      <div class="p-4 theme-header text-white flex items-center justify-between">
+        <h3 id="item-modal-title" class="font-bold text-base">Add New Menu Item</h3>
+        <button onclick="closeItemModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveMenuItem(event)" class="p-5 space-y-4">
+        <input type="hidden" id="edit-item-id" />
+
+        <div>
+          <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Item Name *</label>
+          <input type="text" id="item-name" required placeholder="e.g., Chicken Tikka Pizza (Large)" class="w-full px-3.5 py-2.5 rounded-xl theme-input border text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Price (Rs.) *</label>
+            <input type="number" id="item-price" required min="1" placeholder="1450" class="w-full px-3.5 py-2.5 rounded-xl theme-input border text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Category *</label>
+            <select id="item-category" class="w-full px-3.5 py-2.5 rounded-xl theme-input border text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="Pizzas">Pizzas</option>
+              <option value="Burgers">Burgers</option>
+              <option value="Shawarma & Rolls">Shawarma & Rolls</option>
+              <option value="Deals">Deals</option>
+              <option value="Sides & Drinks">Sides & Drinks</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Emoji Icon (Optional)</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="item-emoji" maxlength="4" placeholder="🍕" class="w-20 text-center px-3 py-2 rounded-xl theme-input border text-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <div class="flex gap-1.5 flex-wrap">
+              <button type="button" onclick="document.getElementById('item-emoji').value='🍕'" class="p-2 theme-input border rounded-lg text-base hover:opacity-80">🍕</button>
+              <button type="button" onclick="document.getElementById('item-emoji').value='🍔'" class="p-2 theme-input border rounded-lg text-base hover:opacity-80">🍔</button>
+              <button type="button" onclick="document.getElementById('item-emoji').value='🌯'" class="p-2 theme-input border rounded-lg text-base hover:opacity-80">🌯</button>
+              <button type="button" onclick="document.getElementById('item-emoji').value='🍟'" class="p-2 theme-input border rounded-lg text-base hover:opacity-80">🍟</button>
+              <button type="button" onclick="document.getElementById('item-emoji').value='🥤'" class="p-2 theme-input border rounded-lg text-base hover:opacity-80">🥤</button>
+              <button type="button" onclick="document.getElementById('item-emoji').value='🍱'" class="p-2 theme-input border rounded-lg text-base hover:opacity-80">🍱</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2.5 rounded-xl theme-input border font-bold text-sm">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl theme-accent-btn font-extrabold text-sm">
+            Save Item
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: RESTAURANT, THEME & RECEIPT SETTINGS -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="theme-surface rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border theme-border max-h-[92vh] flex flex-col">
+      <div class="p-4 theme-header text-white flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-base">Shop, Theme & Receipt Settings</h3>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveSettings(event)" class="p-5 space-y-4 overflow-y-auto">
+        <!-- Theme Picker Cards inside Settings -->
+        <div>
+          <label class="block text-xs font-bold theme-text-secondary uppercase mb-2">Select Visual Theme</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="setTheme('classic-red')" id="card-theme-classic-red" class="p-2.5 rounded-xl border theme-border theme-surface-alt text-left flex items-center gap-2.5 transition">
+              <span class="w-6 h-6 rounded-full bg-gradient-to-br from-red-600 to-amber-500 shrink-0 shadow"></span>
+              <div>
+                <div class="text-xs font-extrabold theme-text-primary">Classic Red</div>
+                <div class="text-[10px] theme-text-muted">Warm Pizzeria</div>
+              </div>
+            </button>
+
+            <button type="button" onclick="setTheme('midnight-neon')" id="card-theme-midnight-neon" class="p-2.5 rounded-xl border theme-border theme-surface-alt text-left flex items-center gap-2.5 transition">
+              <span class="w-6 h-6 rounded-full bg-gradient-to-br from-slate-900 to-orange-500 shrink-0 shadow"></span>
+              <div>
+                <div class="text-xs font-extrabold theme-text-primary">Midnight Neon</div>
+                <div class="text-[10px] theme-text-muted">Dark Night Shift</div>
+              </div>
+            </button>
+
+            <button type="button" onclick="setTheme('royal-gold')" id="card-theme-royal-gold" class="p-2.5 rounded-xl border theme-border theme-surface-alt text-left flex items-center gap-2.5 transition">
+              <span class="w-6 h-6 rounded-full bg-gradient-to-br from-stone-900 to-yellow-400 shrink-0 shadow"></span>
+              <div>
+                <div class="text-xs font-extrabold theme-text-primary">Royal Gold</div>
+                <div class="text-[10px] theme-text-muted">Luxury Charcoal</div>
+              </div>
+            </button>
+
+            <button type="button" onclick="setTheme('fresh-basil')" id="card-theme-fresh-basil" class="p-2.5 rounded-xl border theme-border theme-surface-alt text-left flex items-center gap-2.5 transition">
+              <span class="w-6 h-6 rounded-full bg-gradient-to-br from-emerald-600 to-orange-600 shrink-0 shadow"></span>
+              <div>
+                <div class="text-xs font-extrabold theme-text-primary">Fresh Basil</div>
+                <div class="text-[10px] theme-text-muted">Woodfire Green</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Restaurant / Shop Name</label>
+          <input type="text" id="set-shop-name" required class="w-full px-3.5 py-2.5 rounded-xl theme-input border text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Address / Branch</label>
+          <input type="text" id="set-shop-address" class="w-full px-3.5 py-2.5 rounded-xl theme-input border text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Phone / Helpline</label>
+            <input type="text" id="set-shop-phone" class="w-full px-3.5 py-2.5 rounded-xl theme-input border text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">GST / Tax (%)</label>
+            <input type="number" id="set-tax-rate" min="0" max="50" step="0.5" class="w-full px-3.5 py-2.5 rounded-xl theme-input border text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold theme-text-secondary uppercase mb-1">Receipt Footer Message</label>
+          <input type="text" id="set-footer-msg" class="w-full px-3.5 py-2.5 rounded-xl theme-input border text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <!-- Data Backup & Multi-Device Transfer Section -->
+        <div class="p-3.5 rounded-xl theme-surface-alt border theme-border space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold theme-text-primary uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="database-backup" class="w-4 h-4 theme-price-text"></i>
+              Data Backup & Transfer (Multi-Device)
+            </span>
+          </div>
+          <p class="text-[11px] theme-text-muted leading-relaxed">
+            Save all menu items, sales history, order counter, shop settings, and active theme into a single file to transfer between mobile, tablet, or counter PC.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="exportFullBackupJSON()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              Download Full Backup (.JSON)
+            </button>
+            <button type="button" onclick="triggerRestoreJSON()" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              Restore from Backup (.JSON)
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t theme-border flex items-center justify-between">
+          <button type="button" onclick="resetDefaultMenu()" class="text-xs font-bold text-red-500 hover:underline">
+            Restore Default Menu
+          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl theme-input border font-bold text-sm">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl theme-accent-btn font-extrabold text-sm">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for JSON Backup Restore -->
+  <input type="file" id="json-restore-input" accept=".json,application/json" class="hidden" onchange="handleRestoreJSONFile(event)" />
+
+  <!-- CONFIRMATION MODAL (Replaces confirm()) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="theme-surface rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 border theme-border">
+      <div class="flex items-center gap-3 text-red-500">
+        <div class="w-10 h-10 rounded-full bg-red-500/15 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 id="confirm-title" class="font-extrabold text-base theme-text-primary">Are you sure?</h3>
+      </div>
+      <p id="confirm-message" class="text-sm theme-text-secondary">This action cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl theme-input border font-bold text-sm">Cancel</button>
+        <button id="confirm-action-btn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT DATA & LOCALSTORAGE KEYS
+    // =========================================================================
+    const STORAGE_KEYS = {
+      MENU: 'doctor_pizza_pos_menu_v1',
+      ORDERS: 'doctor_pizza_pos_orders_v1',
+      SETTINGS: 'doctor_pizza_pos_settings_v1',
+      COUNTER: 'doctor_pizza_pos_order_counter_v1',
+      THEME: 'doctor_pizza_pos_theme_v1',
+    };
+
+    const DEFAULT_SETTINGS = {
+      shopName: 'Doctor Pizza',
+      address: '75 RB LOHKA',
+      phone: '0300-1234567',
+      taxRate: 0,
+      footerMessage: 'Thank you for ordering from Doctor Pizza! Come again.',
+    };
+
+    const CATEGORY_STYLES = {
+      'Pizzas': { badge: 'bg-red-500/15 text-red-500', iconBg: 'from-red-500/20 to-amber-500/20' },
+      'Burgers': { badge: 'bg-amber-500/15 text-amber-500', iconBg: 'from-amber-500/20 to-orange-500/20' },
+      'Shawarma & Rolls': { badge: 'bg-orange-500/15 text-orange-500', iconBg: 'from-orange-500/20 to-yellow-500/20' },
+      'Deals': { badge: 'bg-purple-500/15 text-purple-500', iconBg: 'from-purple-500/20 to-pink-500/20' },
+      'Sides & Drinks': { badge: 'bg-emerald-500/15 text-emerald-500', iconBg: 'from-emerald-500/20 to-teal-500/20' },
+    };
+
+    const DEFAULT_MENU = [
+      // Pizzas
+      { id: 'p1', name: 'Chicken Tikka Pizza (Small)', price: 650, category: 'Pizzas', emoji: '🍕' },
+      { id: 'p2', name: 'Chicken Tikka Pizza (Medium)', price: 1150, category: 'Pizzas', emoji: '🍕' },
+      { id: 'p3', name: 'Chicken Tikka Pizza (Large)', price: 1650, category: 'Pizzas', emoji: '🍕' },
+      { id: 'p4', name: 'Crown Crust Special (Large)', price: 1950, category: 'Pizzas', emoji: '👑' },
+      { id: 'p5', name: 'Fajita Sicilian Pizza (Medium)', price: 1200, category: 'Pizzas', emoji: '🍕' },
+      { id: 'p6', name: 'Malai Boti Pizza (Large)', price: 1800, category: 'Pizzas', emoji: '🔥' },
+
+      // Burgers
+      { id: 'b1', name: 'Crispy Zinger Burger', price: 420, category: 'Burgers', emoji: '🍔' },
+      { id: 'b2', name: 'Mighty Double Zinger', price: 650, category: 'Burgers', emoji: '🍔' },
+      { id: 'b3', name: 'Smoky Beef Smash Burger', price: 580, category: 'Burgers', emoji: '🥩' },
+      { id: 'b4', name: 'Grilled Chicken Fillet Burger', price: 480, category: 'Burgers', emoji: '🍔' },
+
+      // Shawarma & Rolls
+      { id: 's1', name: 'Zinger Paratha Roll', price: 320, category: 'Shawarma & Rolls', emoji: '🌯' },
+      { id: 's2', name: 'Arabic Chicken Shawarma', price: 280, category: 'Shawarma & Rolls', emoji: '🥙' },
+      { id: 's3', name: 'Platter Shawarma Special', price: 490, category: 'Shawarma & Rolls', emoji: '🍽️' },
+
+      // Deals (Featuring Next Cola)
+      { id: 'd1', name: 'Student Deal (Zinger + Fries + Next Cola)', price: 590, category: 'Deals', emoji: '🍱' },
+      { id: 'd2', name: 'Family Pizza Feast (2 Large + 1.5L Next Cola)', price: 3100, category: 'Deals', emoji: '🎉' },
+      { id: 'd3', name: 'Midnight Deal (1 Med Pizza + 4 Wings + Next Cola)', price: 1500, category: 'Deals', emoji: '🌙' },
+      { id: 'd4', name: 'Doctor Pizza Special Deal (1 Large + 1 Zinger + 1.5L Next Cola)', price: 2150, category: 'Deals', emoji: '🩺' },
+
+      // Sides & Drinks
+      { id: 'sd1', name: 'Masala Fries (Large)', price: 250, category: 'Sides & Drinks', emoji: '🍟' },
+      { id: 'sd2', name: 'Loaded Cheese Fries', price: 420, category: 'Sides & Drinks', emoji: '🧀' },
+      { id: 'sd3', name: 'Hot Wings (6 Pcs)', price: 380, category: 'Sides & Drinks', emoji: '🍗' },
+      { id: 'sd4', name: 'Next Cola (Regular 345ml)', price: 100, category: 'Sides & Drinks', emoji: '🥤' },
+      { id: 'sd5', name: 'Next Cola (1.5 Litre)', price: 220, category: 'Sides & Drinks', emoji: '🍾' },
+      { id: 'sd6', name: 'Fizup Next (1.5 Litre)', price: 220, category: 'Sides & Drinks', emoji: '🍋' },
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let menuItems = [];
+    let ordersHistory = [];
+    let shopSettings = { ...DEFAULT_SETTINGS };
+    let orderCounter = 1001;
+    let currentTheme = 'classic-red';
+
+    let cart = [];
+    let selectedCategory = 'All';
+    let selectedOrderType = 'Dine-In';
+    let isEditMode = false;
+
+    // =========================================================================
+    // 3. THEME ENGINE & LIVE CLOCK
+    // =========================================================================
+    function setTheme(themeName, notify = true) {
+      currentTheme = themeName;
+      document.body.setAttribute('data-theme', themeName);
+      localStorage.setItem(STORAGE_KEYS.THEME, themeName);
+
+      // Update header theme dots
+      document.querySelectorAll('.theme-dot').forEach((dot) => {
+        dot.classList.remove('border-white', 'scale-110', 'opacity-100');
+        dot.classList.add('border-transparent', 'opacity-75');
+      });
+      const activeDot = document.getElementById(`theme-btn-${themeName}`);
+      if (activeDot) {
+        activeDot.classList.remove('border-transparent', 'opacity-75');
+        activeDot.classList.add('border-white', 'scale-110', 'opacity-100');
+      }
+
+      // Update settings modal theme cards if open
+      ['classic-red', 'midnight-neon', 'royal-gold', 'fresh-basil'].forEach((t) => {
+        const card = document.getElementById(`card-theme-${t}`);
+        if (card) {
+          if (t === themeName) {
+            card.classList.add('ring-2', 'ring-amber-500');
+          } else {
+            card.classList.remove('ring-2', 'ring-amber-500');
+          }
+        }
+      });
+
+      if (notify) {
+        const names = {
+          'classic-red': 'Classic Pizza Red',
+          'midnight-neon': 'Midnight Neon (Dark)',
+          'royal-gold': 'Royal Gold & Charcoal',
+          'fresh-basil': 'Fresh Basil & Woodfire',
+        };
+        showToast(`Theme: ${names[themeName] || themeName}`, 'info');
+      }
+    }
+
+    function updateLiveClock() {
+      const clockEl = document.getElementById('live-clock');
+      if (!clockEl) return;
+      const now = new Date();
+      clockEl.textContent = now.toLocaleTimeString('en-PK', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+      });
+    }
+
+    // =========================================================================
+    // 4. INITIALIZATION & STORAGE HELPERS
+    // =========================================================================
+    function initApp() {
+      try {
+        const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+        setTheme(savedTheme || 'classic-red', false);
+
+        const savedMenu = localStorage.getItem(STORAGE_KEYS.MENU);
+        menuItems = savedMenu ? JSON.parse(savedMenu) : [...DEFAULT_MENU];
+        if (!savedMenu) localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(menuItems));
+
+        const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+        ordersHistory = savedOrders ? JSON.parse(savedOrders) : [];
+
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        shopSettings = savedSettings ? { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) } : { ...DEFAULT_SETTINGS };
+
+        const savedCounter = localStorage.getItem(STORAGE_KEYS.COUNTER);
+        orderCounter = savedCounter ? parseInt(savedCounter, 10) : 1001;
+      } catch (err) {
+        console.error('Error loading localStorage:', err);
+        menuItems = [...DEFAULT_MENU];
+      }
+
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+
+      applySettingsToUI();
+      renderCategories();
+      renderMenu();
+      renderCart();
+      updateHistoryStats();
+      lucide.createIcons();
+    }
+
+    function saveMenuToStorage() {
+      localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(menuItems));
+    }
+
+    function saveOrdersToStorage() {
+      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(ordersHistory));
+    }
+
+    function applySettingsToUI() {
+      document.getElementById('header-shop-name').textContent = shopSettings.shopName;
+      document.getElementById('header-shop-address').textContent = shopSettings.address || '75 RB LOHKA';
+      document.title = `${shopSettings.shopName} POS — Fast Food & Pizza Billing`;
+      document.getElementById('current-order-number').textContent = orderCounter;
+    }
+
+    // =========================================================================
+    // 5. UI NOTIFICATIONS (TOAST) & CONFIRMATION DIALOG
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-slate-900 border border-white/15' : 'bg-emerald-600';
+
+      toast.className = `${bgClass} text-white px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const btn = document.getElementById('confirm-action-btn');
+      btn.onclick = () => {
+        closeConfirmModal();
+        onConfirm();
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION VIEWS
+    // =========================================================================
+    function switchView(viewName) {
+      const posView = document.getElementById('view-pos');
+      const historyView = document.getElementById('view-history');
+      const navPos = document.getElementById('nav-pos');
+      const navHistory = document.getElementById('nav-history');
+
+      if (viewName === 'pos') {
+        posView.classList.remove('hidden');
+        historyView.classList.add('hidden');
+        navPos.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-white text-slate-900 shadow-md';
+        navHistory.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-white/15 text-white hover:bg-white/25 backdrop-blur-sm';
+      } else {
+        posView.classList.add('hidden');
+        historyView.classList.remove('hidden');
+        navHistory.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-white text-slate-900 shadow-md';
+        navPos.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-white/15 text-white hover:bg-white/25 backdrop-blur-sm';
+        renderHistoryTable();
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 7. MENU RENDERING & MANAGEMENT
+    // =========================================================================
+    function renderCategories() {
+      const categories = ['All', 'Pizzas', 'Burgers', 'Shawarma & Rolls', 'Deals', 'Sides & Drinks'];
+      const container = document.getElementById('category-tabs');
+
+      container.innerHTML = categories
+        .map((cat) => {
+          const isActive = selectedCategory === cat;
+          return `
+            <button
+              onclick="selectCategory('${cat}')"
+              class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
+                isActive
+                  ? 'theme-accent-btn'
+                  : 'theme-input border theme-text-secondary hover:opacity-85'
+              }"
+            >
+              ${cat}
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategories();
+      renderMenu();
+    }
+
+    function toggleEditMode() {
+      isEditMode = !isEditMode;
+      const btn = document.getElementById('toggle-edit-mode');
+      const label = document.getElementById('edit-mode-label');
+
+      if (isEditMode) {
+        btn.className = 'px-4 py-2.5 rounded-xl theme-accent-btn text-sm font-extrabold flex items-center justify-center gap-2 transition shrink-0';
+        label.textContent = 'Done Editing';
+      } else {
+        btn.className = 'px-4 py-2.5 rounded-xl border theme-border theme-surface-alt hover:opacity-90 theme-text-primary text-sm font-bold flex items-center justify-center gap-2 transition shrink-0';
+        label.textContent = 'Manage Menu';
+      }
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const query = document.getElementById('menu-search').value.toLowerCase().trim();
+      const grid = document.getElementById('menu-grid');
+
+      const filtered = menuItems.filter((item) => {
+        const matchesCat = selectedCategory === 'All' || item.category === selectedCategory;
+        const matchesSearch = item.name.toLowerCase().includes(query) || item.category.toLowerCase().includes(query);
+        return matchesCat && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-12 text-center theme-text-muted">
+            <p class="text-base font-bold">No menu items found</p>
+            <p class="text-xs mt-1">Try another search or click "+ Add Item" to create one.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((item) => {
+          const inCart = cart.find((c) => c.id === item.id);
+          const catStyle = CATEGORY_STYLES[item.category] || { badge: 'theme-accent-soft', iconBg: 'from-amber-500/20 to-red-500/20' };
+
+          const qtyBadge = inCart
+            ? `<span class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full theme-accent-btn text-xs font-extrabold flex items-center justify-center shadow-md">${inCart.qty}</span>`
+            : '';
+
+          const editOverlay = isEditMode
+            ? `
+              <div class="mt-3 pt-2.5 border-t theme-border flex items-center gap-1.5">
+                <button onclick="event.stopPropagation(); openItemModal('${item.id}')" class="flex-1 py-1.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-500 text-xs font-bold transition">
+                  Edit
+                </button>
+                <button onclick="event.stopPropagation(); deleteMenuItem('${item.id}')" class="flex-1 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-500 text-xs font-bold transition">
+                  Delete
+                </button>
+              </div>
+            `
+            : '';
+
+          return `
+            <div
+              onclick="${isEditMode ? '' : `addToCart('${item.id}')`}"
+              class="menu-card relative rounded-2xl p-3.5 border ${
+                inCart ? 'menu-card-active' : ''
+              } cursor-pointer select-none flex flex-col justify-between active:scale-[0.98]"
+            >
+              ${qtyBadge}
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                  <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${catStyle.iconBg} flex items-center justify-center text-2xl shadow-inner">
+                    ${item.emoji || '🍔'}
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider ${catStyle.badge}">
+                    ${item.category.split(' ')[0]}
+                  </span>
+                </div>
+                <h4 class="font-bold theme-text-primary text-sm leading-snug line-clamp-2">${item.name}</h4>
+              </div>
+
+              <div class="mt-3 pt-2 border-t theme-border">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono font-extrabold theme-price-text text-sm">Rs. ${item.price.toLocaleString()}</span>
+                  ${
+                    !isEditMode
+                      ? `<span class="w-7 h-7 rounded-lg theme-accent-soft flex items-center justify-center text-base font-extrabold">+</span>`
+                      : ''
+                  }
+                </div>
+                ${editOverlay}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function openItemModal(itemId = null) {
+      const modal = document.getElementById('item-modal');
+      const title = document.getElementById('item-modal-title');
+      const idInput = document.getElementById('edit-item-id');
+      const nameInput = document.getElementById('item-name');
+      const priceInput = document.getElementById('item-price');
+      const catInput = document.getElementById('item-category');
+      const emojiInput = document.getElementById('item-emoji');
+
+      if (itemId) {
+        const item = menuItems.find((i) => i.id === itemId);
+        if (!item) return;
+        title.textContent = 'Edit Menu Item';
+        idInput.value = item.id;
+        nameInput.value = item.name;
+        priceInput.value = item.price;
+        catInput.value = item.category;
+        emojiInput.value = item.emoji || '🍔';
+      } else {
+        title.textContent = 'Add New Menu Item';
+        idInput.value = '';
+        nameInput.value = '';
+        priceInput.value = '';
+        catInput.value = selectedCategory !== 'All' ? selectedCategory : 'Pizzas';
+        emojiInput.value = '🍕';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeItemModal() {
+      document.getElementById('item-modal').classList.add('hidden');
+    }
+
+    function saveMenuItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-item-id').value;
+      const name = document.getElementById('item-name').value.trim();
+      const price = parseFloat(document.getElementById('item-price').value);
+      const category = document.getElementById('item-category').value;
+      const emoji = document.getElementById('item-emoji').value.trim() || '🍔';
+
+      if (!name || isNaN(price) || price <= 0) return;
+
+      if (id) {
+        const index = menuItems.findIndex((i) => i.id === id);
+        if (index !== -1) {
+          menuItems[index] = { ...menuItems[index], name, price, category, emoji };
+          showToast('Menu item updated!');
+        }
+      } else {
+        menuItems.unshift({
+          id: 'item_' + Date.now(),
+          name,
+          price,
+          category,
+          emoji,
+        });
+        showToast('New item added to menu!');
+      }
+
+      saveMenuToStorage();
+      closeItemModal();
+      renderMenu();
+    }
+
+    function deleteMenuItem(id) {
+      openConfirmModal('Delete Menu Item?', 'Are you sure you want to remove this item from your menu?', () => {
+        menuItems = menuItems.filter((i) => i.id !== id);
+        cart = cart.filter((c) => c.id !== id);
+        saveMenuToStorage();
+        renderMenu();
+        renderCart();
+        showToast('Item deleted from menu', 'info');
+      });
+    }
+
+    // =========================================================================
+    // 8. CART & ORDER BILLING LOGIC
+    // =========================================================================
+    function setOrderType(type) {
+      selectedOrderType = type;
+      document.querySelectorAll('.order-type-btn').forEach((btn) => {
+        btn.className = 'order-type-btn py-2 px-2 rounded-lg text-xs font-bold transition theme-text-secondary';
+      });
+      const activeBtn = document.getElementById(`type-${type}`);
+      if (activeBtn) {
+        activeBtn.className = 'order-type-btn py-2 px-2 rounded-lg text-xs font-extrabold transition theme-surface theme-text-primary shadow-sm';
+      }
+
+      const refInput = document.getElementById('order-reference');
+      if (type === 'Dine-In') refInput.placeholder = 'Table Number (e.g. Table 4)';
+      if (type === 'Takeaway') refInput.placeholder = 'Phone / Token Note';
+      if (type === 'Delivery') refInput.placeholder = 'Phone & Delivery Address';
+    }
+
+    function addToCart(itemId) {
+      const item = menuItems.find((i) => i.id === itemId);
+      if (!item) return;
+
+      const existing = cart.find((c) => c.id === itemId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          emoji: item.emoji,
+          qty: 1,
+        });
+      }
+
+      renderMenu();
+      renderCart();
+    }
+
+    function updateCartQty(itemId, delta) {
+      const index = cart.findIndex((c) => c.id === itemId);
+      if (index === -1) return;
+
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
+
+      renderMenu();
+      renderCart();
+    }
+
+    function clearCart() {
+      if (cart.length === 0) return;
+      cart = [];
+      document.getElementById('discount-value').value = 0;
+      document.getElementById('customer-name').value = '';
+      document.getElementById('order-reference').value = '';
+      renderMenu();
+      renderCart();
+      showToast('Cart cleared', 'info');
+    }
+
+    function calculateTotals() {
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const discType = document.getElementById('discount-type').value;
+      const discRaw = parseFloat(document.getElementById('discount-value').value) || 0;
+
+      let discountAmount = 0;
+      if (discRaw > 0 && subtotal > 0) {
+        if (discType === 'percent') {
+          discountAmount = Math.round((subtotal * Math.min(discRaw, 100)) / 100);
+        } else {
+          discountAmount = Math.min(discRaw, subtotal);
+        }
+      }
+
+      const afterDiscount = Math.max(0, subtotal - discountAmount);
+      const taxRate = parseFloat(shopSettings.taxRate) || 0;
+      const taxAmount = Math.round((afterDiscount * taxRate) / 100);
+      const grandTotal = afterDiscount + taxAmount;
+
+      return { subtotal, discountAmount, taxRate, taxAmount, grandTotal };
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      const totalItemsCount = cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('cart-item-count').textContent = `${totalItemsCount} item${totalItemsCount !== 1 ? 's' : ''}`;
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-8 theme-text-muted">
+            <div class="w-16 h-16 rounded-2xl theme-surface-alt border theme-border flex items-center justify-center mb-3">
+              <i data-lucide="shopping-cart" class="w-7 h-7 opacity-50"></i>
+            </div>
+            <p class="text-sm font-bold theme-text-secondary">Order is empty</p>
+            <p class="text-xs mt-1 max-w-[220px]">Tap any pizza, burger, or deal on the menu to start billing.</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = cart
+          .map(
+            (item) => `
+            <div class="flex items-center justify-between gap-2 theme-surface-alt p-2.5 rounded-xl border theme-border">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold theme-text-primary truncate">${item.emoji || '🍕'} ${item.name}</p>
+                <p class="text-xs theme-text-muted font-mono">Rs. ${item.price.toLocaleString()} × ${item.qty}</p>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center theme-surface border theme-border rounded-lg overflow-hidden">
+                  <button onclick="updateCartQty('${item.id}', -1)" class="w-7 h-7 flex items-center justify-center theme-text-secondary hover:bg-red-500/15 hover:text-red-500 font-bold transition">−</button>
+                  <span class="w-7 text-center text-xs font-mono font-extrabold theme-text-primary">${item.qty}</span>
+                  <button onclick="updateCartQty('${item.id}', 1)" class="w-7 h-7 flex items-center justify-center theme-text-secondary hover:bg-emerald-500/15 hover:text-emerald-500 font-bold transition">+</button>
+                </div>
+                <span class="w-16 text-right text-xs font-mono font-extrabold theme-text-primary">
+                  Rs. ${(item.price * item.qty).toLocaleString()}
+                </span>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      // Update Summary Numbers
+      const { subtotal, discountAmount, taxRate, taxAmount, grandTotal } = calculateTotals();
+      document.getElementById('summary-subtotal').textContent = `Rs. ${subtotal.toLocaleString()}`;
+      document.getElementById('summary-discount').textContent = `- Rs. ${discountAmount.toLocaleString()}`;
+
+      const taxRow = document.getElementById('tax-row');
+      if (taxRate > 0) {
+        taxRow.classList.remove('hidden');
+        document.getElementById('tax-label').textContent = `GST (${taxRate}%)`;
+        document.getElementById('summary-tax').textContent = `Rs. ${taxAmount.toLocaleString()}`;
+      } else {
+        taxRow.classList.add('hidden');
+      }
+
+      document.getElementById('summary-total').textContent = `Rs. ${grandTotal.toLocaleString()}`;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 9. COMPLETE ORDER & THERMAL RECEIPT GENERATION
+    // =========================================================================
+    function completeAndPrintOrder() {
+      if (cart.length === 0) {
+        showToast('Please add at least 1 item to generate a bill!', 'error');
+        return;
+      }
+
+      const totals = calculateTotals();
+      const now = new Date();
+
+      const orderRecord = {
+        orderNumber: orderCounter,
+        timestamp: now.toISOString(),
+        dateFormatted: now.toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' }),
+        timeFormatted: now.toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit', hour12: true }),
+        orderType: selectedOrderType,
+        customerName: document.getElementById('customer-name').value.trim(),
+        reference: document.getElementById('order-reference').value.trim(),
+        items: JSON.parse(JSON.stringify(cart)),
+        ...totals,
+      };
+
+      // Save to History
+      ordersHistory.unshift(orderRecord);
+      saveOrdersToStorage();
+
+      // Increment Order Counter
+      orderCounter += 1;
+      localStorage.setItem(STORAGE_KEYS.COUNTER, orderCounter.toString());
+      document.getElementById('current-order-number').textContent = orderCounter;
+
+      // Reset Active Cart
+      cart = [];
+      document.getElementById('discount-value').value = 0;
+      document.getElementById('customer-name').value = '';
+      document.getElementById('order-reference').value = '';
+      renderMenu();
+      renderCart();
+      updateHistoryStats();
+
+      // Open Receipt Preview
+      showReceiptModal(orderRecord);
+      showToast(`Order #${orderRecord.orderNumber} completed!`);
+    }
+
+    function showReceiptModal(order) {
+      const printArea = document.getElementById('print-area');
+
+      const itemsHTML = order.items
+        .map(
+          (item) => `
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <div style="flex:1; padding-right:6px;">
+              <div>${item.name}</div>
+              <div style="font-size:10px; color:#555;">${item.qty} x Rs.${item.price}</div>
+            </div>
+            <div style="font-weight:700; white-space:nowrap;">Rs.${(item.price * item.qty).toLocaleString()}</div>
+          </div>
+        `
+        )
+        .join('');
+
+      printArea.innerHTML = `
+        <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:8px; margin-bottom:8px;">
+          <div style="font-size:16px; font-weight:800; text-transform:uppercase;">${shopSettings.shopName}</div>
+          ${shopSettings.address ? `<div style="font-size:11px; margin-top:2px;">${shopSettings.address}</div>` : ''}
+          ${shopSettings.phone ? `<div style="font-size:11px;">Tel: ${shopSettings.phone}</div>` : ''}
+        </div>
+
+        <div style="border-bottom:1px dashed #000; padding-bottom:6px; margin-bottom:8px; font-size:11px;">
+          <div style="display:flex; justify-content:space-between;">
+            <span><strong>Order #:</strong> ${order.orderNumber}</span>
+            <span><strong>${order.orderType}</strong></span>
+          </div>
+          <div style="display:flex; justify-content:space-between;">
+            <span>Date: ${order.dateFormatted}</span>
+            <span>${order.timeFormatted}</span>
+          </div>
+          ${order.customerName ? `<div>Customer: ${order.customerName}</div>` : ''}
+          ${order.reference ? `<div>Note/Ref: ${order.reference}</div>` : ''}
+        </div>
+
+        <div style="border-bottom:1px dashed #000; padding-bottom:6px; margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; font-weight:700; border-bottom:1px solid #ddd; padding-bottom:3px; margin-bottom:5px;">
+            <span>ITEM</span>
+            <span>AMOUNT</span>
+          </div>
+          ${itemsHTML}
+        </div>
+
+        <div style="font-size:11px;">
+          <div style="display:flex; justify-content:space-between;">
+            <span>Subtotal:</span>
+            <span>Rs. ${order.subtotal.toLocaleString()}</span>
+          </div>
+          ${
+            order.discountAmount > 0
+              ? `<div style="display:flex; justify-content:space-between;">
+                  <span>Discount:</span>
+                  <span>- Rs. ${order.discountAmount.toLocaleString()}</span>
+                </div>`
+              : ''
+          }
+          ${
+            order.taxAmount > 0
+              ? `<div style="display:flex; justify-content:space-between;">
+                  <span>GST (${order.taxRate}%):</span>
+                  <span>Rs. ${order.taxAmount.toLocaleString()}</span>
+                </div>`
+              : ''
+          }
+          <div style="display:flex; justify-content:space-between; font-size:15px; font-weight:800; border-top:1px dashed #000; margin-top:6px; padding-top:6px;">
+            <span>GRAND TOTAL:</span>
+            <span>Rs. ${order.grandTotal.toLocaleString()}</span>
+          </div>
+        </div>
+
+        <div style="text-align:center; border-top:1px dashed #000; margin-top:10px; padding-top:8px; font-size:10px;">
+          <div>${shopSettings.footerMessage}</div>
+          <div style="margin-top:4px; color:#666;">Doctor Pizza POS • ${shopSettings.address || '75 RB LOHKA'}</div>
+        </div>
+      `;
+
+      document.getElementById('receipt-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal').classList.add('hidden');
+    }
+
+    function triggerBrowserPrint() {
+      window.print();
+    }
+
+    // =========================================================================
+    // 10. SALES HISTORY, STATS & CSV EXPORT
+    // =========================================================================
+    function updateHistoryStats() {
+      const todayStr = new Date().toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' });
+      const todayOrders = ordersHistory.filter((o) => o.dateFormatted === todayStr);
+
+      const todayRevenue = todayOrders.reduce((sum, o) => sum + o.grandTotal, 0);
+      const totalRevenue = ordersHistory.reduce((sum, o) => sum + o.grandTotal, 0);
+
+      document.getElementById('today-order-badge').textContent = todayOrders.length;
+      document.getElementById('stat-today-sales').textContent = `Rs. ${todayRevenue.toLocaleString()}`;
+      document.getElementById('stat-today-orders').textContent = todayOrders.length;
+      document.getElementById('stat-total-sales').textContent = `Rs. ${totalRevenue.toLocaleString()}`;
+    }
+
+    function renderHistoryTable() {
+      updateHistoryStats();
+      const tbody = document.getElementById('history-table-body');
+
+      if (ordersHistory.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-12 text-center theme-text-muted">
+              <p class="font-bold">No orders recorded yet</p>
+              <p class="text-xs mt-1">Completed bills will appear here automatically.</p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = ordersHistory
+        .map((order, idx) => {
+          const itemSummary = order.items.map((i) => `${i.qty}× ${i.name}`).join(', ');
+          return `
+            <tr class="hover:bg-amber-500/5 transition">
+              <td class="py-3.5 px-4 font-mono font-extrabold theme-text-primary">#${order.orderNumber}</td>
+              <td class="py-3.5 px-4 text-xs theme-text-secondary">
+                <div class="font-bold theme-text-primary">${order.dateFormatted}</div>
+                <div>${order.timeFormatted}</div>
+              </td>
+              <td class="py-3.5 px-4 text-xs">
+                <span class="px-2 py-0.5 rounded-md font-bold theme-accent-soft">${order.orderType}</span>
+                ${order.customerName ? `<div class="font-bold theme-text-primary mt-1">${order.customerName}</div>` : ''}
+                ${order.reference ? `<div class="theme-text-muted">${order.reference}</div>` : ''}
+              </td>
+              <td class="py-3.5 px-4 text-xs theme-text-secondary max-w-xs truncate" title="${itemSummary}">
+                ${itemSummary}
+              </td>
+              <td class="py-3.5 px-4 text-right font-mono font-extrabold theme-price-text">
+                Rs. ${order.grandTotal.toLocaleString()}
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                <button onclick="reprintOrder(${idx})" class="px-3 py-1.5 rounded-lg theme-accent-btn text-xs font-bold inline-flex items-center gap-1 transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  Receipt
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+      lucide.createIcons();
+    }
+
+    function reprintOrder(index) {
+      const order = ordersHistory[index];
+      if (order) showReceiptModal(order);
+    }
+
+    function exportSalesCSV() {
+      if (ordersHistory.length === 0) {
+        showToast('No sales data available to export', 'error');
+        return;
+      }
+
+      const shopHeader = [`"${shopSettings.shopName} - Sales Report"`, `"Address: ${shopSettings.address || ''}"`, `"Phone: ${shopSettings.phone || ''}"`];
+      const headers = ['Restaurant', 'Order Number', 'Date', 'Time', 'Order Type', 'Customer', 'Items', 'Subtotal (Rs)', 'Discount (Rs)', 'Tax (Rs)', 'Grand Total (Rs)'];
+      const rows = ordersHistory.map((o) => [
+        `"${shopSettings.shopName}"`,
+        o.orderNumber,
+        `"${o.dateFormatted}"`,
+        `"${o.timeFormatted}"`,
+        o.orderType,
+        `"${o.customerName || ''}"`,
+        `"${o.items.map((i) => `${i.qty}x ${i.name}`).join('; ')}"`,
+        o.subtotal,
+        o.discountAmount,
+        o.taxAmount,
+        o.grandTotal,
+      ]);
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + [shopHeader.join(','), headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      const safeShopSlug = (shopSettings.shopName || 'Doctor_Pizza').replace(/[^a-z0-9]/gi, '_');
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', `${safeShopSlug}_Sales_Report_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast('CSV Sales Report downloaded!');
+    }
+
+    function confirmClearHistory() {
+      if (ordersHistory.length === 0) return;
+      openConfirmModal('Clear All Sales History?', 'This will permanently erase all saved orders from this browser.', () => {
+        ordersHistory = [];
+        saveOrdersToStorage();
+        renderHistoryTable();
+        showToast('Sales history cleared', 'info');
+      });
+    }
+
+    // =========================================================================
+    // 11. SETTINGS MODAL
+    // =========================================================================
+    function openSettingsModal() {
+      document.getElementById('set-shop-name').value = shopSettings.shopName;
+      document.getElementById('set-shop-address').value = shopSettings.address;
+      document.getElementById('set-shop-phone').value = shopSettings.phone;
+      document.getElementById('set-tax-rate').value = shopSettings.taxRate;
+      document.getElementById('set-footer-msg').value = shopSettings.footerMessage;
+      setTheme(currentTheme, false);
+      document.getElementById('settings-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      shopSettings = {
+        shopName: document.getElementById('set-shop-name').value.trim() || DEFAULT_SETTINGS.shopName,
+        address: document.getElementById('set-shop-address').value.trim(),
+        phone: document.getElementById('set-shop-phone').value.trim(),
+        taxRate: parseFloat(document.getElementById('set-tax-rate').value) || 0,
+        footerMessage: document.getElementById('set-footer-msg').value.trim() || DEFAULT_SETTINGS.footerMessage,
+      };
+
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(shopSettings));
+      applySettingsToUI();
+      renderCart();
+      closeSettingsModal();
+      showToast('Shop settings saved!');
+    }
+
+    function resetDefaultMenu() {
+      closeSettingsModal();
+      openConfirmModal('Restore Default Menu?', 'This will replace your current menu items with the default Doctor Pizza & Fast Food items.', () => {
+        menuItems = [...DEFAULT_MENU];
+        saveMenuToStorage();
+        renderMenu();
+        showToast('Default menu restored!');
+      });
+    }
+
+    // =========================================================================
+    // 12. FULL JSON BACKUP & MULTI-DEVICE RESTORE
+    // =========================================================================
+    function exportFullBackupJSON() {
+      try {
+        const backupPayload = {
+          app: 'Doctor Pizza POS',
+          version: '1.0',
+          exportedAt: new Date().toISOString(),
+          theme: currentTheme,
+          shopSettings: { ...shopSettings },
+          orderCounter: orderCounter,
+          menuItems: menuItems,
+          ordersHistory: ordersHistory,
+        };
+
+        const jsonString = JSON.stringify(backupPayload, null, 2);
+        const blob = new Blob([jsonString], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `doctor-pizza-backup-${dateStamp}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        showToast(`Full backup saved (${menuItems.length} items, ${ordersHistory.length} orders)!`);
+      } catch (err) {
+        console.error('JSON Backup failed:', err);
+        showToast('Failed to generate JSON backup file.', 'error');
+      }
+    }
+
+    function triggerRestoreJSON() {
+      const fileInput = document.getElementById('json-restore-input');
+      if (fileInput) {
+        fileInput.value = '';
+        fileInput.click();
+      }
+    }
+
+    function handleRestoreJSONFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+
+          // Validate backup structure
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.menuItems) || !Array.isArray(parsed.ordersHistory)) {
+            showToast('Invalid backup file! Please select a valid Doctor Pizza .JSON backup.', 'error');
+            return;
+          }
+
+          const incomingMenuCount = parsed.menuItems.length;
+          const incomingOrdersCount = parsed.ordersHistory.length;
+          const backupShopName = (parsed.shopSettings && parsed.shopSettings.shopName) || 'Doctor Pizza';
+
+          closeSettingsModal();
+
+          openConfirmModal(
+            'Restore Backup Data?',
+            `Restore "${backupShopName}" backup containing ${incomingMenuCount} menu items and ${incomingOrdersCount} sales orders? This will replace current data on this device.`,
+            () => {
+              // Restore Menu Items
+              menuItems = parsed.menuItems;
+              saveMenuToStorage();
+
+              // Restore Orders History
+              ordersHistory = parsed.ordersHistory;
+              saveOrdersToStorage();
+
+              // Restore Shop Settings
+              if (parsed.shopSettings && typeof parsed.shopSettings === 'object') {
+                shopSettings = { ...DEFAULT_SETTINGS, ...parsed.shopSettings };
+                localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(shopSettings));
+              }
+
+              // Restore Order Counter
+              if (parsed.orderCounter && !isNaN(parseInt(parsed.orderCounter, 10))) {
+                orderCounter = parseInt(parsed.orderCounter, 10);
+                localStorage.setItem(STORAGE_KEYS.COUNTER, orderCounter.toString());
+              }
+
+              // Restore Theme
+              if (parsed.theme) {
+                setTheme(parsed.theme, false);
+              }
+
+              // Reset active cart & re-render complete UI
+              cart = [];
+              selectedCategory = 'All';
+              applySettingsToUI();
+              renderCategories();
+              renderMenu();
+              renderCart();
+              renderHistoryTable();
+              updateHistoryStats();
+
+              showToast(`Backup restored! (${incomingMenuCount} items & ${incomingOrdersCount} orders loaded)`);
+            }
+          );
+        } catch (err) {
+          console.error('JSON Restore parse error:', err);
+          showToast('Corrupted or unreadable JSON file. Restore cancelled.', 'error');
+        }
+      };
+
+      reader.onerror = function () {
+        showToast('Could not read the selected file.', 'error');
+      };
+
+      reader.readAsText(file);
+    }
+
+    // Start App on Window Load
+    window.onload = initApp;
+  </script>
+</body>
+</html>
